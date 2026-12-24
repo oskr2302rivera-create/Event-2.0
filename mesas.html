@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Montaje y distribución de mesas</title>
+  <meta name="theme-color" content="#4f46e5" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .wrap { display: flex; flex-direction: column; gap: 14px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
+    .card h2 { margin: 0 0 6px; font-size: 1.1rem; }
+    .muted { color: var(--muted); font-size: 0.9rem; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+    .grid label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; color: var(--muted); }
+    .tables { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+    .tbl { border: 1px solid var(--border); border-radius: 10px; padding: 12px; background: var(--bg); }
+    .tbl.full { border-color: #059669; }
+    .tbl.over { border-color: var(--danger); }
+    .tbl input[type=text] { font-weight: 600; margin-bottom: 6px; }
+    .bar { height: 6px; background: var(--border); border-radius: 999px; overflow: hidden; margin: 6px 0; }
+    .bar > div { height: 100%; background: var(--primary); }
+    .bar.full > div { background: #059669; }
+    .bar.over > div { background: var(--danger); }
+    .tbl ul { margin: 6px 0 0; padding-left: 18px; font-size: 0.9rem; line-height: 1.5; }
+    .guest { display: grid; grid-template-columns: 1fr 180px; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border); }
+    .guest select { padding: 6px 8px; }
+    .warn { border-left: 4px solid #d97706; background: color-mix(in srgb, #d97706 10%, var(--surface)); border-radius: 10px; padding: 12px 16px; }
+    .warn ul { margin: 6px 0 0; padding-left: 18px; }
+    .ok { border-left: 4px solid #059669; background: color-mix(in srgb, #059669 10%, var(--surface)); border-radius: 10px; padding: 12px 16px; }
+    .hidden { display: none !important; }
+    .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+    .search { max-width: 320px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">🪑 <span>Montaje y distribución</span></div>
+  </header>
+
+  <main class="container wrap">
+    <section class="card">
+      <div class="row">
+        <label class="muted" for="event-select">Evento:</label>
+        <select id="event-select" style="max-width:360px"></select>
+      </div>
+    </section>
+
+    <p id="empty" class="card hidden">Crea primero un evento en la pantalla principal.</p>
+
+    <div id="content" class="wrap hidden">
+      <section class="card">
+        <h2>Montaje de mesas</h2>
+        <p class="muted">Define cómo se monta cada mesa. Estas indicaciones aparecen en el plano exportable para el equipo de montaje.</p>
+        <div class="grid">
+          <label>Forma de la mesa
+            <select id="shape"></select>
+          </label>
+          <label>Tipo de mantel
+            <select id="cloth"></select>
+          </label>
+          <label>Tipo de doblado de servilletas
+            <select id="fold"></select>
+          </label>
+          <label>Sillas por mesa
+            <input type="number" id="seats" min="2" max="20" />
+          </label>
+          <label>Sillas libres por mesa (reserva)
+            <input type="number" id="spare" min="0" max="5" />
+          </label>
+          <label>Número de mesas
+            <input type="number" id="tables-count" min="1" max="300" />
+          </label>
+        </div>
+        <p class="muted" style="margin:10px 0 0">Recomendación: deja 1 o 2 sillas libres por mesa para invitados de último momento.</p>
+      </section>
+
+      <section class="stat-row" id="summary"></section>
+      <section id="warnings"></section>
+
+      <section class="card">
+        <h2>Mesas y sus invitados</h2>
+        <div class="row" style="margin-bottom:10px">
+          <button class="btn primary" id="auto" type="button">Asignar automáticamente</button>
+          <button class="btn" id="clear" type="button">Quitar todas las asignaciones</button>
+          <button class="btn" id="export" type="button">Exportar plano (.txt)</button>
+        </div>
+        <div class="tables" id="tables"></div>
+      </section>
+
+      <section class="card">
+        <h2>Invitados</h2>
+        <input type="search" id="search" class="search" placeholder="Buscar invitado" aria-label="Buscar invitado" />
+        <div id="guests" style="margin-top:8px"></div>
+      </section>
+    </div>
+  </main>
+
+  <script src="ui.js"></script>
+  <script src="nav.js"></script>
+  <script src="mesas.js"></script>
+</body>
+</html>

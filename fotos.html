@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Planificador de fotos</title>
+  <meta name="theme-color" content="#4f46e5" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .layout { display: grid; grid-template-columns: 340px 1fr; gap: 16px; align-items: start; }
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
+    .panel h2, .panel h3 { margin: 0 0 10px; }
+    .panel label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; color: var(--muted); margin-bottom: 10px; }
+    .panel .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .hint { font-size: 0.8rem; color: var(--muted); margin: -4px 0 10px; }
+    #plan { width: 100%; height: auto; background: var(--bg); border-radius: 8px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.85rem; color: var(--muted); margin: 10px 0 0; }
+    .legend span::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 3px; vertical-align: -1px; background: var(--c); }
+    .tips { margin: 0; padding-left: 20px; line-height: 1.55; }
+    .tips li { margin-bottom: 8px; }
+    .warn { color: #b45309; }
+    .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">📷 <span>Planificador de fotos</span></div>
+  </header>
+
+  <main class="container">
+    <div class="layout">
+      <!-- Formulario de datos del salón -->
+      <section class="panel">
+        <h2>Datos del salón</h2>
+        <form id="form" autocomplete="off">
+          <div class="row">
+            <label>Ancho (m)
+              <input name="width" type="number" min="4" max="60" step="0.5" value="12" required />
+            </label>
+            <label>Largo (m)
+              <input name="length" type="number" min="4" max="60" step="0.5" value="10" required />
+            </label>
+          </div>
+
+          <label>Ventanas / luz natural
+            <select name="windows">
+              <option value="none">Sin ventanas (luz artificial)</option>
+              <option value="top">Pared de arriba</option>
+              <option value="right">Pared de la derecha</option>
+              <option value="bottom">Pared de abajo</option>
+              <option value="left" selected>Pared de la izquierda</option>
+            </select>
+          </label>
+
+          <label>Entrada principal
+            <select name="entrance">
+              <option value="top">Pared de arriba</option>
+              <option value="right">Pared de la derecha</option>
+              <option value="bottom" selected>Pared de abajo</option>
+              <option value="left">Pared de la izquierda</option>
+            </select>
+          </label>
+          <p class="hint">El plano se ve desde arriba: "arriba" es la parte superior del dibujo.</p>
+
+          <h3>Mesas e invitados</h3>
+          <div class="row">
+            <label>Número de mesas
+              <input name="tables" type="number" min="0" max="200" value="10" />
+            </label>
+            <label>Diámetro de mesa (m)
+              <input name="diameter" type="number" min="0.6" max="3" step="0.1" value="1.5" />
+            </label>
+          </div>
+          <label>Personas en la foto de grupo
+            <input name="people" type="number" min="2" max="100" value="8" />
+          </label>
+
+          <button type="submit" class="btn primary" style="width:100%">Calcular ubicación</button>
+        </form>
+      </section>
+
+      <!-- Resultados -->
+      <section class="panel">
+        <div class="summary" id="summary"></div>
+        <div id="plan-wrap"></div>
+        <div class="legend">
+          <span style="--c:#334155">Fondo</span>
+          <span style="--c:rgba(79,70,229,.35)">Zona de foto</span>
+          <span style="--c:rgba(148,163,184,.25)">Pasillo libre</span>
+          <span style="--c:#60a5fa">Ventanas</span>
+          <span style="--c:#8b5e34">Entrada</span>
+          <span style="--c:#059669">Mesas</span>
+        </div>
+
+        <h3 style="margin-top:18px">Recomendaciones</h3>
+        <ul class="tips" id="tips"></ul>
+      </section>
+    </div>
+  </main>
+
+  <script src="ui.js"></script>
+  <script src="nav.js"></script>
+  <script src="fotos.js"></script>
+</body>
+</html>

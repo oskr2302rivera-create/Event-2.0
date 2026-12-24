@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Madeira Eventos</title>
+  <meta name="theme-color" content="#4f46e5" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><img src="assets/logo.png" alt="" height="32" style="height:32px;vertical-align:middle;margin-right:8px" onerror="this.remove()" />📅 <span>Madeira Eventos</span></div>
+    <div class="actions">
+      <button id="btn-new" class="btn primary">+ Nuevo evento</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <a id="montaje-banner" class="hidden" href="montaje.html" style="display:block;text-decoration:none;color:inherit;background:color-mix(in srgb,#d97706 12%,var(--surface));border-left:4px solid #d97706;border-radius:10px;padding:12px 16px;margin-bottom:16px"></a>
+
+    <div id="backup-note" class="hidden" style="border-left:4px solid #d97706;background:color-mix(in srgb,#d97706 10%,var(--surface));border-radius:10px;padding:12px 16px;margin-bottom:16px;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap">
+      <span id="backup-text"></span>
+      <button class="btn small" type="button" id="backup-now">Exportar respaldo</button>
+    </div>
+
+    <section class="demo-card hidden" id="demo-card">
+      <div>
+        <strong>Primera vez aquí</strong>
+        <span class="muted">Carga una muestra completa: cena del miércoles 25 de noviembre con programa del día, personal de montaje, catering y tragos. Puedes editarla o eliminarla cuando quieras.</span>
+      </div>
+      <button class="btn primary" type="button" id="demo-load">Cargar muestra completa</button>
+    </section>
+
+    <section class="toolbar">
+      <input id="search" type="search" placeholder="Buscar por título, lugar o descripción…" />
+      <select id="filter-category">
+        <option value="">Todas las categorías</option>
+      </select>
+      <select id="filter-time">
+        <option value="upcoming">Próximos</option>
+        <option value="past">Pasados</option>
+        <option value="all">Todos</option>
+      </select>
+    </section>
+
+    <section class="stats" id="stats"></section>
+
+    <section id="events" class="events-grid" aria-live="polite"></section>
+    <p id="empty" class="empty hidden">No hay eventos que coincidan. ¡Crea uno nuevo!</p>
+  </main>
+
+  <!-- Modal crear / editar -->
+  <dialog id="dialog-event">
+    <form id="form-event" method="dialog">
+      <h2 id="form-title">Nuevo evento</h2>
+
+      <label>Título *
+        <input name="title" required maxlength="120" />
+      </label>
+
+      <div class="row">
+        <label>Fecha *
+          <input name="date" type="date" required />
+        </label>
+        <label>Hora
+          <input name="time" type="time" />
+        </label>
+      </div>
+
+      <div class="row">
+        <label>Lugar
+          <input name="location" maxlength="160" />
+        </label>
+        <label>Categoría
+          <input name="category" list="category-list" maxlength="40" placeholder="Ej. Boda, Trabajo…" />
+          <datalist id="category-list"></datalist>
+        </label>
+      </div>
+
+      <div class="row">
+        <label>Aforo máximo
+          <input name="capacity" type="number" min="0" placeholder="Sin límite" />
+        </label>
+        <label>Presupuesto
+          <input name="budget" type="number" min="0" step="0.01" placeholder="0.00" />
+        </label>
+      </div>
+
+      <label>Descripción
+        <textarea name="description" rows="3" maxlength="1000"></textarea>
+      </label>
+
+      <label>Invitados (uno por línea)
+        <textarea name="guests" rows="4" placeholder="Ana Pérez&#10;Luis Gómez"></textarea>
+      </label>
+
+      <label>Lista de tareas (una por línea)
+        <textarea name="tasks" rows="4" placeholder="Reservar salón&#10;Enviar invitaciones"></textarea>
+      </label>
+
+      <menu class="dialog-actions">
+        <button type="button" class="btn" id="btn-cancel">Cancelar</button>
+        <button type="submit" class="btn primary">Guardar</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <!-- Modal detalle -->
+  <dialog id="dialog-detail">
+    <article id="detail-content"></article>
+    <menu class="dialog-actions">
+      <button class="btn danger" id="btn-delete">Eliminar</button>
+      <button class="btn" id="btn-duplicate">Duplicar</button>
+      <button class="btn" id="btn-edit">Editar</button>
+      <button class="btn primary" id="btn-close-detail">Cerrar</button>
+    </menu>
+  </dialog>
+
+  <footer class="footer">
+    <button class="btn small" id="btn-export">Exportar JSON</button>
+    <label class="btn small">
+      Importar JSON
+      <input type="file" id="file-import" accept="application/json" hidden />
+    </label>
+  </footer>
+
+  <script src="ui.js"></script>
+  <script src="nav.js"></script>
+  <script src="app.js"></script>
+  <script>
+    // Aviso: próximos eventos (14 días) con puntos de montaje pendientes
+    (() => {
+      try {
+        const events = JSON.parse(localStorage.getItem("organizador-eventos:v1") || "[]");
+        const montaje = JSON.parse(localStorage.getItem("organizador-eventos:montaje:v1") || "null");
+        const today = new Date(); today.setHours(0, 0, 0, 0);
+        const soon = events
+          .map((e) => ({ e, d: Math.round((new Date(e.date + "T00:00") - today) / 86400000) }))
+          .filter((x) => x.d >= 0 && x.d <= 14)
+          .sort((a, b) => a.d - b.d)[0];
+        if (!soon) return;
+        const items = montaje?.events?.[soon.e.id];
+        const when = soon.d === 0 ? "es hoy" : `en ${soon.d} día${soon.d === 1 ? "" : "s"}`;
+        const box = document.getElementById("montaje-banner");
+        if (!items) {
+          box.textContent = `🧰 ${soon.e.title} ${when}: todavía no tiene lista de montaje. Abrir para crearla →`;
+          box.classList.remove("hidden");
+          return;
+        }
+        const pending = items.filter((i) => !i.done).length;
+        box.textContent = pending
+          ? `🧰 ${soon.e.title} ${when}: faltan ${pending} punto${pending === 1 ? "" : "s"} de montaje. Revisar lista →`
+          : `🧰 ${soon.e.title} ${when}: montaje completo ✓`;
+        box.classList.remove("hidden");
+      } catch (err) { console.warn(err); }
+    })();
+  </script>
+  <script>
+    // Respaldo: avisa si nunca se exportó o si pasaron más de 30 días desde la última exportación
+    (() => {
+      const note = document.getElementById("backup-note");
+      const text = document.getElementById("backup-text");
+      const hasEvents = (JSON.parse(localStorage.getItem("organizador-eventos:v1") || "[]") || []).length > 0;
+      if (!hasEvents) return;
+      const last = Number(localStorage.getItem("organizador-eventos:last-export") || 0);
+      const days = last ? Math.floor((Date.now() - last) / 86400000) : null;
+      if (days !== null && days < 30) return;
+      text.textContent = days === null
+        ? "Tus datos están solo en este navegador. Exporta un respaldo para no perderlos."
+        : `Hace ${days} días que no exportas un respaldo. Conviene hacerlo.`;
+      note.classList.remove("hidden");
+      document.getElementById("backup-now").addEventListener("click", () => document.getElementById("btn-export").click());
+    })();
+  </script>
+  <script>
+    // Evento de muestra para quien empieza (solo si no hay eventos guardados)
+    (() => {
+      const KEY = "organizador-eventos:v1";
+      let events = [];
+      try { events = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { events = []; }
+      if (Array.isArray(events) && events.length) return;
+      const card = document.getElementById("demo-card");
+      card.classList.remove("hidden");
+      document.getElementById("demo-load").addEventListener("click", () => {
+        const now = new Date().toISOString();
+        const id = "ejemplo-2026-11-25";
+        const guests = Array.from({ length: 80 }, (_, i) => "Invitado " + String(i + 1).padStart(2, "0"));
+        const sample = [{
+          id, title: "Cena de equipo — fin de año", date: "2026-11-25", time: "19:00",
+          location: "Salón principal (confirmar en la reunión final)", category: "Empresa",
+          capacity: 80, budget: 6500,
+          description: "Cena de equipo con servicio de 5 horas: bienvenida, cena, brindis, pastel, música y cierre. 10 mesas de 8 sillas. Incluye vino, licor, café y té.",
+          guests,
+          tasks: [
+            { text: "Confirmar salón y horario con el lugar", done: false },
+            { text: "Cerrar lista final de invitados (lunes 23)", done: false },
+            { text: "Reunión final: vajilla, bebidas y tragos (lunes 23)", done: false },
+            { text: "Confirmar menú y alergias con el catering (lunes 23)", done: false },
+            { text: "Confirmar llegada de músicos y fotógrafo (martes 24)", done: false },
+            { text: "Montaje de mesas y sonido (miércoles 25, desde las 16:00)", done: false },
+          ],
+          createdAt: now, updatedAt: now,
+        }];
+        // Catering: vino, licor, postre, café y té activados; 80 invitados; 8 sillas por mesa; 10 % de margen
+        const CAT_KEY = "organizador-eventos:catering:v1";
+        const catering = { [id]: {
+          guests: 80, seats: 8, margin: 10, wineCopas: 2, drinksPer: 2,
+          vino: true, licor: true, postre: true, cafe: true, te: true,
+          picks: { mojito: true, gin: true, cuba: true }, lock: null,
+        } };
+        // Montaje: personal de ejemplo (roles, sin nombres de personas)
+        const mk = (name, role, arrival, confirmed = false) => ({ id: Math.random().toString(36).slice(2), name, role, arrival, confirmed });
+        const mob = mk("Encargado de mobiliario", "Responsable de mobiliario", "15:00", true);
+        const mon = mk("Encargada de montaje", "Responsable de montaje", "16:00", true);
+        const staff = [mob, mon,
+          ...Array.from({ length: 6 }, (_, i) => mk("Mesero " + (i + 1), "Mesero", "17:30")),
+          mk("Bartender", "Bar", "18:30"),
+          mk("Fotógrafo (por confirmar)", "Fotógrafo", "18:30"),
+          mk("DJ (por confirmar)", "Otro", "18:30"),
+        ];
+        const owners = { montaje: mob.id, llevar: mon.id };
+        const MONTAJE_KEY = "organizador-eventos:montaje:v1";
+        let montaje = {};
+        try { montaje = JSON.parse(localStorage.getItem(MONTAJE_KEY) || "{}") || {}; } catch { montaje = {}; }
+        montaje.events = montaje.events || {};
+        montaje.forgotten = montaje.forgotten || [];
+        montaje.staff = { ...(montaje.staff || {}), [id]: staff };
+        montaje.owners = { ...(montaje.owners || {}), [id]: owners };
+        localStorage.setItem(KEY, JSON.stringify(sample));
+        localStorage.setItem(CAT_KEY, JSON.stringify({ ...(JSON.parse(localStorage.getItem(CAT_KEY) || "{}") || {}), ...catering }));
+        localStorage.setItem(MONTAJE_KEY, JSON.stringify(montaje));
+        location.reload();
+      });
+    })();
+  </script>
+</body>
+</html>

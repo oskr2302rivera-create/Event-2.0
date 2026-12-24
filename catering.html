@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Catering y bebidas</title>
+  <meta name="theme-color" content="#4f46e5" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .wrap { display: flex; flex-direction: column; gap: 14px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
+    .card h2 { margin: 0 0 6px; font-size: 1.1rem; }
+    .muted { color: var(--muted); font-size: 0.9rem; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+    .grid label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; color: var(--muted); }
+    .checks { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 10px; }
+    .checks label { display: flex; gap: 6px; align-items: center; font-size: 0.95rem; color: var(--text); }
+    .checks input { width: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.93rem; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; font-size: 0.85rem; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .tot { font-weight: 700; }
+    .sub { font-size: 0.8rem; color: var(--muted); }
+    .scroll { overflow-x: auto; }
+    .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .stat-row .stat { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+    .stat-row .stat strong { display: block; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+    .stat-row .stat span { color: var(--muted); font-size: 0.85rem; }
+    .banner { border-left: 4px solid #d97706; background: color-mix(in srgb, #d97706 10%, var(--surface)); }
+    .banner.ok { border-left-color: #059669; background: color-mix(in srgb, #059669 10%, var(--surface)); }
+    .ok-box, .warn-box { border-left: 4px solid #059669; background: color-mix(in srgb, #059669 10%, var(--surface)); border-radius: 10px; padding: 12px 16px; }
+    .warn-box { border-left-color: var(--danger); background: color-mix(in srgb, var(--danger) 8%, var(--surface)); }
+    .hidden { display: none !important; }
+    .drink { border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-top: 10px; }
+    .drink h3 { margin: 0 0 6px; font-size: 1rem; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">🍷 <span>Catering y bebidas</span></div>
+  </header>
+
+  <main class="container wrap">
+    <section class="card">
+      <div class="row">
+        <label class="muted" for="event-select">Evento:</label>
+        <select id="event-select" style="max-width:360px"></select>
+      </div>
+    </section>
+
+    <p id="empty" class="card hidden">Crea primero un evento en la pantalla principal.</p>
+
+    <div id="content" class="wrap hidden">
+      <section class="card">
+        <h2>Datos del servicio</h2>
+        <div class="grid">
+          <label>Invitados
+            <input type="number" id="guests" min="1" max="2000" />
+          </label>
+          <label>Sillas por mesa
+            <input type="number" id="seats" min="2" max="20" value="8" />
+          </label>
+          <label>Margen al preparar (%)
+            <input type="number" id="margin" min="0" max="50" value="10" />
+          </label>
+          <label>Copas de vino por invitado
+            <input type="number" id="wine-per" min="0" max="5" step="0.5" value="2" />
+          </label>
+          <label>Tragos por invitado
+            <input type="number" id="drinks-per" min="0" max="6" step="0.5" value="2" />
+          </label>
+        </div>
+        <div class="checks" id="options">
+          <label><input type="checkbox" data-opt="vino" /> Hay vino</label>
+          <label><input type="checkbox" data-opt="licor" /> Hay licor (tragos)</label>
+          <label><input type="checkbox" data-opt="postre" /> Hay postre</label>
+          <label><input type="checkbox" data-opt="cafe" /> Hay café</label>
+          <label><input type="checkbox" data-opt="te" /> Hay té</label>
+        </div>
+        <p class="muted" style="margin:10px 0 0">El agua siempre se incluye. Los invitados y las mesas se toman del evento si no los cambias aquí.</p>
+      </section>
+
+      <section class="card">
+        <div class="stat-row" id="summary"></div>
+      </section>
+
+      <section class="card banner" id="lock-banner"></section>
+
+      <section class="card">
+        <h2>Vajilla y cristalería</h2>
+        <p class="muted">Las cantidades a preparar incluyen el margen. Las paillas (equipos) no llevan margen: son el número de piezas.</p>
+        <div class="scroll"><table><thead><tr><th>Artículo</th><th class="num">Base</th><th class="num">A preparar</th><th>Regla</th></tr></thead><tbody id="ware"></tbody></table></div>
+      </section>
+
+      <section class="card">
+        <h2>Bebidas</h2>
+        <div class="scroll"><table><thead><tr><th>Bebida</th><th class="num">Base</th><th class="num">A preparar</th><th>Regla</th></tr></thead><tbody id="drinks-table"></tbody></table></div>
+      </section>
+
+      <section class="card">
+        <h2>Presupuesto</h2>
+        <p class="muted">Las cantidades salen de la calculadora. Los precios son de referencia para empezar: reemplázalos con las cotizaciones de tus proveedores. Cada precio es editable.</p>
+        <div class="scroll"><table><thead><tr><th>Concepto</th><th class="num">Cantidad</th><th>Unidad</th><th class="num">€ por unidad</th><th class="num">Subtotal</th></tr></thead><tbody id="budget-rows"></tbody></table></div>
+        <div class="grid" style="margin-top:14px">
+          <label class="muted">Margen o imprevistos (%)<input type="number" id="b-margin" min="0" max="100" step="1" /></label>
+          <label class="muted">IVA (%)<input type="number" id="b-iva" min="0" max="50" step="1" /></label>
+          <label class="muted">Horas de servicio del personal<input type="number" id="b-hours" min="1" max="24" step="0.5" /></label>
+        </div>
+        <div class="stat-row" id="budget-totals" style="margin-top:12px"></div>
+        <div id="budget-compare" style="margin-top:10px"></div>
+      </section>
+
+      <section class="card hidden" id="cocktails-card">
+        <h2>Tragos de la noche</h2>
+        <p class="muted">Los tragos se reparten en partes iguales entre los que marques. Cada trago muestra qué necesitas comprar.</p>
+        <div class="checks" id="drink-picks"></div>
+        <div id="recipes"></div>
+      </section>
+
+      <section class="card">
+        <h2>Reunión final</h2>
+        <p class="muted">Confirma aquí lo que quedó acordado. Después de confirmar, la app te muestra lo que cambió si luego modificas algo.</p>
+        <div class="row">
+          <button class="btn primary" id="lock" type="button">Confirmar en la reunión final</button>
+          <button class="btn" id="export" type="button">Exportar lista (.txt)</button>
+        </div>
+        <div id="changes" class="muted" style="margin-top:10px"></div>
+      </section>
+    </div>
+  </main>
+
+  <script src="ui.js"></script>
+  <script src="nav.js"></script>
+  <script src="catering.js"></script>
+</body>
+</html>

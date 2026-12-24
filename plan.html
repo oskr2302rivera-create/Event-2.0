@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cronograma y fotos del evento</title>
+  <meta name="theme-color" content="#4f46e5" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .wrap { display: flex; flex-direction: column; gap: 14px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
+    .card h2 { margin: 0 0 6px; font-size: 1.15rem; }
+    .muted { color: var(--muted); font-size: 0.9rem; }
+    .top-controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .top-controls select { max-width: 360px; }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab { appearance: none; border: 1px solid var(--border); background: var(--surface); color: var(--text); padding: 8px 14px; border-radius: 999px; cursor: pointer; font: inherit; }
+    .tab.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    ul.list { list-style: none; margin: 0; padding: 0; }
+    .row-item { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+    .row-item.done .t { text-decoration: line-through; color: var(--muted); }
+    .row-item.current { background: color-mix(in srgb, var(--primary) 10%, transparent); border-radius: 8px; padding-left: 8px; padding-right: 8px; }
+    .row-item.past { opacity: 0.55; }
+    .row-item .grow { flex: 1; min-width: 160px; }
+    .row-item input[type=text] { width: 140px; padding: 6px 8px; }
+    .row-item input[type=time] { width: 130px; padding: 6px 8px; }
+    .row-item .grow input[type=text] { width: 100%; min-width: 0; margin-bottom: 4px; }
+    .row-item input[type=number] { width: 80px; padding: 6px 8px; }
+    .row-item input[type=checkbox] { width: 18px; height: 18px; }
+    .add { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .add input { flex: 1; min-width: 150px; }
+    .add input[type=number], .add input[type=time] { flex: 0 0 110px; }
+    .bigclock { font-size: 2.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .live-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 10px; }
+    .live-box { border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+    .live-box strong { display: block; font-size: 1.05rem; margin-bottom: 4px; }
+    .photos { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+    .photos img { width: 120px; height: 80px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 10px 0 4px; }
+    .form-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; color: var(--muted); }
+    .tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 12px; }
+    .tier { border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; background: var(--bg); }
+    .tier.recommended { border: 2px solid var(--primary); background: var(--surface); }
+    .tier h3 { margin: 0 0 4px; font-size: 1rem; }
+    .tier .badge { margin-bottom: 6px; }
+    .tier ul { margin: 8px 0 0; padding-left: 18px; line-height: 1.5; font-size: 0.9rem; }
+    .analysis ul { margin: 6px 0 0; padding-left: 18px; line-height: 1.6; }
+    .hidden { display: none !important; }
+    .progress { margin: 6px 0 10px; }
+    .track { position: relative; height: 56px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+    .block { position: absolute; top: 0; bottom: 0; color: #fff; font-size: 0.75rem; padding: 6px 4px; overflow: hidden; white-space: nowrap; border-right: 1px solid rgba(255,255,255,0.5); box-sizing: border-box; }
+    .b0 { background: #4f46e5; } .b1 { background: #059669; } .b2 { background: #d97706; } .b3 { background: #db2777; }
+    .ticks { position: relative; height: 18px; font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
+    .tick { position: absolute; transform: translateX(-50%); }
+    .tick:first-child { transform: none; }
+    .tick:last-child { transform: translateX(-100%); }
+    .row-item.outside { background: color-mix(in srgb, var(--muted) 8%, transparent); border-radius: 8px; padding-left: 8px; padding-right: 8px; }
+    #day-checks .warn { color: #b45309; }
+    #day-checks li { list-style: none; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">🗓️ <span>Cronograma y fotos</span></div>
+  </header>
+
+  <main class="container wrap">
+    <section class="card">
+      <div class="top-controls">
+        <label class="muted" for="event-select">Evento:</label>
+        <select id="event-select"></select>
+        <span class="muted" id="event-info"></span>
+      </div>
+      <p class="muted" id="countdown" style="margin:8px 0 0"></p>
+    </section>
+
+    <p id="empty" class="card hidden">Todavía no tienes eventos. Crea uno en la pantalla principal y vuelve aquí: el cronograma se genera solo.</p>
+
+    <div id="content" class="wrap hidden">
+      <nav class="tabs" role="tablist">
+        <button class="tab active" data-tab="before">1. Antes del evento</button>
+        <button class="tab" data-tab="day">2. Programa del día</button>
+        <button class="tab" data-tab="live">3. En vivo</button>
+        <button class="tab" data-tab="photo">4. Fotos e inversión</button>
+      </nav>
+
+      <!-- 1. Antes -->
+      <section class="card panel active" id="tab-before">
+        <h2>Preparación previa</h2>
+        <p class="muted">Tareas ordenadas por fecha. Las fechas se calculan a partir del día del evento.</p>
+        <div class="progress"><div id="before-progress" style="width:0%"></div></div>
+        <ul class="list" id="before-list"></ul>
+        <form class="add" id="before-add">
+          <input type="text" id="before-title" placeholder="Nueva tarea" maxlength="120" required />
+          <input type="number" id="before-days" min="0" max="730" value="7" title="Días antes del evento" required />
+          <button class="btn primary" type="submit">Agregar</button>
+        </form>
+      </section>
+
+      <!-- 2. Programa del día -->
+      <section class="card panel" id="tab-day">
+        <h2>Programa del día</h2>
+        <p class="muted">Programa del servicio con horarios, fases y responsables. Cambia una hora y la lista se reordena sola.</p>
+        <div class="top-controls" style="margin-bottom:10px">
+          <label class="muted" for="service-hours">Duración del servicio (horas):</label>
+          <input type="number" id="service-hours" min="1" max="12" step="0.5" value="5" style="width:90px" />
+        </div>
+        <div id="timeline"></div>
+        <ul class="muted" id="day-checks" style="margin:10px 0 0;padding-left:18px;line-height:1.5"></ul>
+        <ul class="list" id="day-list" style="margin-top:12px"></ul>
+        <form class="add" id="day-add">
+          <input type="time" id="day-time" required />
+          <input type="text" id="day-title" placeholder="Actividad" maxlength="120" required />
+          <input type="number" id="day-dur" min="5" max="600" value="30" title="Duración en minutos" required />
+          <button class="btn primary" type="submit">Agregar</button>
+        </form>
+        <p style="margin-top:12px" class="top-controls">
+          <button class="btn small" id="day-restore" type="button">Regenerar programa de 5 horas</button>
+          <button class="btn small" id="day-export" type="button">Exportar programa (.txt)</button>
+        </p>
+      </section>
+
+      <!-- 3. En vivo -->
+      <section class="card panel" id="tab-live">
+        <h2>Durante el evento</h2>
+        <div class="bigclock" id="clock">--:--</div>
+        <div class="live-grid">
+          <div class="live-box"><span class="muted">Ahora</span><strong id="live-now">—</strong><span id="live-now-meta" class="muted"></span></div>
+          <div class="live-box"><span class="muted">Después</span><strong id="live-next">—</strong><span id="live-next-meta" class="muted"></span></div>
+        </div>
+        <h3 style="margin:16px 0 4px">Secuencia completa</h3>
+        <ul class="list" id="live-list"></ul>
+      </section>
+
+      <!-- 4. Fotos e inversión -->
+      <section class="card panel" id="tab-photo">
+        <h2>Mejor forma de fotografiar, según lo que el equipo pueda invertir</h2>
+        <p class="muted">Sube 1 a 3 fotos del lugar, tomadas desde la posición de la cámara. Se analizan en tu navegador: la foto no sale del equipo. El análisis mide brillo, contraste y desorden visual; es una orientación, no una medición de luz profesional.</p>
+
+        <input type="file" id="photos" accept="image/*" multiple />
+        <div class="photos" id="thumbs"></div>
+        <div class="analysis" id="analysis"></div>
+
+        <div class="form-grid">
+          <label>Presupuesto disponible
+            <select id="budget">
+              <option value="1">Bajo</option>
+              <option value="2">Medio</option>
+              <option value="3">Alto</option>
+            </select>
+          </label>
+          <label>Esfuerzo que puede dar el equipo
+            <select id="effort">
+              <option value="1">Poco tiempo</option>
+              <option value="2">Algo de tiempo</option>
+              <option value="3">Mucho tiempo</option>
+            </select>
+          </label>
+          <label>Días para preparar
+            <input type="number" id="days" min="0" max="365" value="14" />
+          </label>
+        </div>
+
+        <p class="muted" id="tier-note" style="margin:10px 0 0"></p>
+        <div class="tiers" id="tiers"></div>
+        <p class="muted" style="margin-top:12px">Después de elegir la opción, usa el <a href="fotos.html">plano de mesas</a> para ubicar el fondo, la cámara y las mesas con las medidas reales del salón.</p>
+      </section>
+    </div>
+  </main>
+
+  <script src="ui.js"></script>
+  <script src="nav.js"></script>
+  <script src="plan.js"></script>
+</body>
+</html>

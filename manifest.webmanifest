@@ -1,0 +1,14 @@
+{
+  "name": "Madeira Eventos",
+  "short_name": "Madeira",
+  "description": "Organiza eventos: cronograma, montaje, personal, catering y plano de mesas.",
+  "start_url": "index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f6fa",
+  "theme_color": "#4f46e5",
+  "lang": "es",
+  "icons": [
+    { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

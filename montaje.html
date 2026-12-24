@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lista de montaje</title>
+  <meta name="theme-color" content="#4f46e5" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .wrap { display: flex; flex-direction: column; gap: 14px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
+    .card h2 { margin: 0 0 4px; font-size: 1.1rem; }
+    .muted { color: var(--muted); font-size: 0.9rem; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .row select { max-width: 360px; }
+    .banner { border-left: 4px solid #d97706; background: color-mix(in srgb, #d97706 10%, var(--surface)); }
+    .banner.ok { border-left-color: #059669; background: color-mix(in srgb, #059669 10%, var(--surface)); }
+    .zone { margin-top: 12px; }
+    .zone-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+    .zone-head strong { font-size: 1rem; }
+    .item { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+    .item.done span { text-decoration: line-through; color: var(--muted); }
+    .item span.grow { flex: 1; }
+    .item input[type=checkbox] { width: 18px; height: 18px; }
+    .item .tag { font-size: 0.75rem; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 1px 8px; }
+    .item .tag.olvido { color: #b45309; border-color: #b45309; }
+    .add { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .add input[type=text] { flex: 1; min-width: 180px; }
+    .progress { height: 6px; background: var(--border); border-radius: 999px; overflow: hidden; margin: 6px 0; }
+    .progress > div { height: 100%; background: var(--primary); }
+    details summary { cursor: pointer; font-weight: 600; }
+    .forget { border: 2px solid #b45309; }
+    .hidden { display: none !important; }
+    .check { display: flex; gap: 6px; align-items: center; font-size: 0.85rem; color: var(--muted); }
+    .check input { width: auto; }
+    .zone-head select { max-width: 200px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">🧰 <span>Lista de montaje</span></div>
+  </header>
+
+  <main class="container wrap">
+    <section class="card">
+      <div class="row">
+        <label class="muted" for="event-select">Evento:</label>
+        <select id="event-select"></select>
+      </div>
+    </section>
+
+    <section class="card banner" id="banner"></section>
+
+    <p id="empty" class="card hidden">Todavía no tienes eventos. Crea uno en la pantalla principal.</p>
+
+    <div id="content" class="wrap hidden">
+      <!-- Lo que se olvidó: va a la lista del evento y a la lista fija -->
+      <section class="card forget">
+        <h2>¿Se te olvidó algo?</h2>
+        <p class="muted">Anótalo aquí. Se agrega a este evento y también a la lista fija, para que aparezca en los próximos eventos.</p>
+        <form class="add" id="forget-form">
+          <input type="text" id="forget-text" placeholder="Ej.: extensión de 10 metros" maxlength="160" required />
+          <select id="forget-zone"></select>
+          <button class="btn primary" type="submit">Anotar</button>
+        </form>
+      </section>
+
+      <section class="card" id="zones"></section>
+
+      <section class="card">
+        <h2>Personal del evento</h2>
+        <p class="muted">Registra meseros y responsables. Asígnalos a cada zona de la lista para saber quién hace qué.</p>
+        <div id="staff-list"></div>
+        <form class="add" id="staff-add">
+          <input type="text" id="staff-name" placeholder="Nombre" maxlength="60" required />
+          <select id="staff-role">
+            <option>Mesero</option>
+            <option>Responsable de mobiliario</option>
+            <option>Responsable de montaje</option>
+            <option>Cocina</option>
+            <option>Bar</option>
+            <option>Fotógrafo</option>
+            <option>Seguridad</option>
+            <option>Otro</option>
+          </select>
+          <input type="time" id="staff-arrival" title="Hora de llegada" />
+          <button class="btn primary" type="submit">Registrar</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <details>
+          <summary>Lista fija (se copia a cada evento nuevo)</summary>
+          <p class="muted" style="margin-top:8px">Estos puntos son la base de cada evento. Lo que añadas o anotes como olvidado aquí aparecerá en los próximos.</p>
+          <div id="master"></div>
+          <form class="add" id="master-add">
+            <input type="text" id="master-text" placeholder="Nuevo punto fijo" maxlength="160" required />
+            <select id="master-zone"></select>
+            <button class="btn" type="submit">Agregar a la lista fija</button>
+          </form>
+          <p style="margin-top:12px"><button class="btn small" id="sync" type="button">Traer puntos nuevos de la lista fija a este evento</button></p>
+        </details>
+      </section>
+    </div>
+  </main>
+
+  <script src="ui.js"></script>
+  <script src="nav.js"></script>
+  <script src="montaje.js"></script>
+</body>
+</html>
