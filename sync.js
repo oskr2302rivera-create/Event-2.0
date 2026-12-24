@@ -88,8 +88,8 @@
       enter.disabled = true;
       const { error } = await client.auth.signInWithPassword({ email: email.value.trim(), password: pass.value });
       enter.disabled = false;
-      if (error) window.toast?.("No se pudo entrar: " + error.message, "error");
-      else { window.toast?.("Sesión iniciada.", "success"); location.reload(); }
+      if (error) showMsg("No se pudo entrar: " + (error.message === "Invalid login credentials" ? "correo o contraseña incorrectos." : error.message));
+      else { showMsg("Sesión iniciada."); location.reload(); }
     });
 
     // Enlace al correo (para cuentas con correo real)
@@ -99,10 +99,16 @@
       const addr = email.value.trim();
       if (!addr) { window.toast?.("Escribe tu correo.", "error"); return; }
       const { error } = await client.auth.signInWithOtp({ email: addr, options: { emailRedirectTo: location.href.split("#")[0] } });
-      if (error) window.toast?.("No se pudo enviar: " + error.message, "error");
-      else window.toast?.("Revisa tu correo y abre el enlace.", "success");
+      if (error) showMsg("No se pudo enviar: " + error.message);
+      else showMsg("Revisa tu correo y abre el enlace.");
     });
-    body.append(p, email, pass, enter, link);
+    // Mensajes dentro del panel: los avisos de abajo quedan tapados por el panel
+    const msg = document.createElement("p");
+    msg.id = "sync-msg";
+    msg.setAttribute("role", "alert");
+    msg.style.cssText = "margin:12px 0 0;color:#b91c1c;font-weight:600";
+    function showMsg(text) { msg.textContent = text; }
+    body.append(p, email, pass, enter, link, msg);
   }
 
   /* ---------- Lectura y escritura ---------- */
