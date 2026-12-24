@@ -19,7 +19,9 @@
   const nav = document.createElement("nav");
   nav.className = "mainnav";
   nav.setAttribute("aria-label", "Principal");
-  for (const p of PAGES) {
+  // Capitán: solo Eventos y Etapas (preparación)
+  const capitan = localStorage.getItem("organizador-eventos:role") === "capitan";
+  for (const p of PAGES.filter((x) => !capitan || x.href === "index.html" || x.href === "etapas.html")) {
     const a = document.createElement("a");
     a.href = p.href;
     a.textContent = p.label;

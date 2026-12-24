@@ -151,7 +151,8 @@
   let events = [];
   let currentId = null;
   let activeStage = "prep";
-  let role = data.role || "planificador";
+  const capitanOnly = localStorage.getItem("organizador-eventos:role") === "capitan";
+  let role = capitanOnly ? "capitan" : (data.role || "planificador");
   const save = () => writeJSON(KEY, data);
 
   function ensure(ev) {
@@ -183,7 +184,7 @@
   }
 
   function renderSteps(state) {
-    const cards = STAGES.map((s) => {
+    const cards = STAGES.filter((s) => !capitanOnly || s.id === "prep").map((s) => {
       const p = progressOf(state.stages[s.id]);
       const done = p.total && p.done === p.total;
       const pct = p.total ? Math.round((p.done / p.total) * 100) : 0;
@@ -458,6 +459,11 @@
     if (!ev) return;
     $("#event-info").textContent = `${fmtDay(eventDate(ev))}${ev.time ? " · " + ev.time : ""}`;
     const state = ensure(ev);
+    if (capitanOnly) {
+      activeStage = "prep";
+      $("#role").hidden = true;
+      document.querySelector('label[for="role"]').hidden = true;
+    }
     renderBanner(state);
     renderSteps(state);
     renderStage(ev, state);

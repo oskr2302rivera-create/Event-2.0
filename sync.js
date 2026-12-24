@@ -13,6 +13,15 @@
   const rawRemove = Storage.prototype.removeItem;
   const rawGet = Storage.prototype.getItem;
 
+  // Cuenta de capitán: solo ve Eventos y la etapa de Preparación
+  const ROLE_KEY = "organizador-eventos:role";
+  const CAPITAN_EMAIL = "capitan1@madeira-eventos.local";
+  const CAPITAN_PAGES = ["index.html", "etapas.html", ""];
+  const currentPage = location.pathname.split("/").pop() || "";
+  if (rawGet.call(localStorage, ROLE_KEY) === "capitan" && !CAPITAN_PAGES.includes(currentPage)) {
+    location.replace("etapas.html");
+  }
+
   let client = null;
   let userId = null;
   let channel = null;
@@ -69,7 +78,22 @@
       const out = document.createElement("button");
       out.type = "button"; out.className = "btn"; out.textContent = "Cerrar sesión en este dispositivo";
       out.addEventListener("click", async () => { await client.auth.signOut(); location.reload(); });
-      body.append(p, out);
+      const parts = [p];
+      if (rawGet.call(localStorage, ROLE_KEY) !== "capitan") {
+        const share = document.createElement("button");
+        share.type = "button"; share.className = "btn primary"; share.style.marginBottom = "10px";
+        share.textContent = "Compartir mis datos con capitán1";
+        share.addEventListener("click", async () => {
+          share.disabled = true;
+          const { data, error } = await client.rpc("share_app_state_to", { target_email: CAPITAN_EMAIL });
+          share.disabled = false;
+          if (error) window.toast?.("No se pudo compartir: " + error.message, "error");
+          else window.toast?.(`Datos copiados a capitán1 (${data} elementos).`, "success");
+        });
+        parts.push(share);
+      }
+      parts.push(out);
+      body.append(...parts);
       return;
     }
     // Entrar con usuario y contraseña (cuentas creadas para cada persona)
@@ -205,6 +229,8 @@
     });
     client.auth.onAuthStateChange((_event, session) => {
       userId = session?.user?.id || null;
+      if (session?.user?.email === CAPITAN_EMAIL) rawSet.call(localStorage, ROLE_KEY, "capitan");
+      else if (_event === "SIGNED_OUT") rawRemove.call(localStorage, ROLE_KEY);
       if (userId) {
         setStatus("☁️ Conectando…");
         pullAll().then((changed) => {
