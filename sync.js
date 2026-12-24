@@ -72,26 +72,37 @@
       body.append(p, out);
       return;
     }
+    // Entrar con usuario y contraseña (cuentas creadas para cada persona)
     const p = document.createElement("p");
-    p.textContent = "Escribe tu correo. Te llegará un enlace para entrar; no necesitas contraseña.";
-    const input = document.createElement("input");
-    input.type = "email"; input.placeholder = "tu@correo.com"; input.autocomplete = "email"; input.style.marginBottom = "10px";
-    input.setAttribute("aria-label", "Correo");
-    const send = document.createElement("button");
-    send.type = "button"; send.className = "btn primary"; send.textContent = "Enviar enlace";
-    send.addEventListener("click", async () => {
-      const email = input.value.trim();
-      if (!email) { window.toast?.("Escribe tu correo.", "error"); return; }
-      send.disabled = true;
-      const { error } = await client.auth.signInWithOtp({
-        email,
-        options: { emailRedirectTo: location.href.split("#")[0] },
-      });
-      send.disabled = false;
+    p.textContent = "Entra con tu correo y contraseña.";
+    const email = document.createElement("input");
+    email.type = "email"; email.placeholder = "correo"; email.autocomplete = "username"; email.style.marginBottom = "8px";
+    email.setAttribute("aria-label", "Correo");
+    const pass = document.createElement("input");
+    pass.type = "password"; pass.placeholder = "contraseña"; pass.autocomplete = "current-password"; pass.style.marginBottom = "10px";
+    pass.setAttribute("aria-label", "Contraseña");
+    const enter = document.createElement("button");
+    enter.type = "button"; enter.className = "btn primary"; enter.textContent = "Entrar";
+    enter.addEventListener("click", async () => {
+      if (!email.value.trim() || !pass.value) { window.toast?.("Escribe correo y contraseña.", "error"); return; }
+      enter.disabled = true;
+      const { error } = await client.auth.signInWithPassword({ email: email.value.trim(), password: pass.value });
+      enter.disabled = false;
+      if (error) window.toast?.("No se pudo entrar: " + error.message, "error");
+      else { window.toast?.("Sesión iniciada.", "success"); location.reload(); }
+    });
+
+    // Enlace al correo (para cuentas con correo real)
+    const link = document.createElement("button");
+    link.type = "button"; link.className = "btn"; link.style.marginTop = "10px"; link.textContent = "Enviar enlace al correo";
+    link.addEventListener("click", async () => {
+      const addr = email.value.trim();
+      if (!addr) { window.toast?.("Escribe tu correo.", "error"); return; }
+      const { error } = await client.auth.signInWithOtp({ email: addr, options: { emailRedirectTo: location.href.split("#")[0] } });
       if (error) window.toast?.("No se pudo enviar: " + error.message, "error");
       else window.toast?.("Revisa tu correo y abre el enlace.", "success");
     });
-    body.append(p, input, send);
+    body.append(p, email, pass, enter, link);
   }
 
   /* ---------- Lectura y escritura ---------- */
