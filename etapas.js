@@ -1,4 +1,4 @@
-/* Etapas del evento: 1 Planificación, 2 Preparación, 3 Montaje, 4 Desarrollo según el cliente */
+/* Etapas del evento: 1 Planificación, 2 Preparación (lista fija editable), 3 Montaje, 4 Desarrollo según el cliente */
 (() => {
   "use strict";
 
@@ -29,8 +29,48 @@
   const eventDate = (ev) => new Date(`${ev.date}T00:00`);
   const fmtDay = (d) => d.toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 
-  /* ---------- Plantillas por etapa ----------
-     Etapa 2 (Preparación) es un borrador de básicos: reemplázalo con tu lista real. */
+  /* ---------- Lista fija de preparación (lista de básicos) ----------
+     Se copia a cada evento nuevo. Los puntos que agregues se guardan aquí para los siguientes eventos. */
+  const PREP_LIST = [
+    ["Cristalería", [
+      ["Vasos"], ["Copa de agua"], ["Copa de brindis"], ["Platos"],
+      ["Paila de postres"], ["Paila de café con su taza"], ["Bol para las entradas"],
+    ]],
+    ["Cubiertos", [
+      ["Cuchillos"], ["Tenedores"], ["Cucharas"],
+    ]],
+    ["Implementos del bar", [
+      ["Pala de hielo"], ["Picador de hielo"], ["Hieleras"], ["Bailarina (confirmar nombre)"],
+      ["Limones", "si hay tragos"], ["Hierbabuena", "si hay tragos"],
+    ]],
+    ["Implementos de cocina", [
+      ["Chafín"], ["Salsero"], ["Boleadora"],
+    ]],
+    ["Cajas de suministros", [
+      ["Café"], ["Azúcar"], ["Bolsas de basura"], ["Bolsas para guardar comida sobrante"],
+      ["Desechables para los clientes"], ["Palillos"], ["Crostines"], ["Tijera"], ["Tenaza"],
+      ["Sal"], ["Guantes negros"], ["Guantes de bar"], ["Removedores"], ["Tabla de picar"],
+      ["Cuchillos"], ["Cucharón"],
+    ]],
+    ["Manteles y equipo", [
+      ["Manteles del bar"], ["Manteles para mesa de pastel"], ["Manteles para cocina"],
+      ["Cafetera"], ["Cofre de sobres"], ["Espejo de bienvenida"], ["Calentador de agua para té"],
+    ]],
+    ["Montaje de centro de mesas", [
+      ["Cilindro"], ["Velas"], ["Tendido"], ["Gazebo"], ["Basurero"],
+    ]],
+    ["Mesas", [
+      ["Mesas para montaje de preparación", "cantidad"], ["Mesas coteleras", "cantidad"],
+    ]],
+  ];
+
+  function defaultPrepList() {
+    return PREP_LIST.flatMap(([cat, items]) => items.map(([text, note]) => ({
+      id: uid(), cat, text: note ? `${text} (${note})` : text, qty: "",
+    })));
+  }
+
+  /* ---------- Otras etapas (plantillas) ---------- */
   const STAGES = [
     {
       id: "plan", name: "1. Planificación", desc: "Qué evento es, cuánto cuesta y quién viene.",
@@ -53,54 +93,7 @@
     {
       id: "prep", name: "2. Preparación", desc: "Lo que compras, confirmas y empacas antes de salir.",
       links: [["Lista de montaje", "montaje.html"], ["Catering", "catering.html"]],
-      groups: [
-        ["Documentos y contactos", [
-          "Confirmación escrita de cada proveedor",
-          "Teléfonos de proveedores y del cliente",
-          "Lista final de invitados impresa",
-          "Plano de mesas impreso",
-          "Programa del día impreso (3 copias)",
-        ]],
-        ["Equipo técnico", [
-          "Cables, extensiones y multicontacto",
-          "Micrófono probado y con batería",
-          "Bocinas y cables de conexión",
-          "Música descargada (sin depender de internet)",
-          "Cargadores y batería externa",
-          "Tarjetas de memoria y batería de la cámara",
-        ]],
-        ["Cocina y bebidas", [
-          "Menú confirmado, con alergias",
-          "Bebidas compradas y contadas",
-          "Hielo confirmado con hora de entrega",
-          "Vasos, copas y vajilla contados",
-          "Servilletas y mantelería contadas",
-          "Cubiertos y utensilios de servicio",
-        ]],
-        ["Decoración y señalética", [
-          "Centros de mesa",
-          "Tarjetas de nombre para las mesas",
-          "Letreros de entrada y baños",
-          "Fondo o telón para la zona de foto",
-          "Cinta adhesiva, tijeras y pegamento",
-        ]],
-        ["Personal y ropa", [
-          "Meseros con hora de llegada confirmada",
-          "Responsables con teléfono anotado",
-          "Ropa de cambio para el equipo",
-        ]],
-        ["Dinero y seguridad", [
-          "Efectivo para imprevistos y propinas",
-          "Anticipos pagados y recibos guardados",
-          "Botiquín y extintor revisados",
-          "Números de emergencia a la mano",
-        ]],
-        ["Lista de salida (antes de salir de casa)", [
-          "Revisé que la lista de cada categoría esté completa",
-          "Llevo las llaves, el teléfono y el cargador",
-          "Confirmé con el lugar la hora de llegada",
-        ]],
-      ],
+      groups: [],
     },
     {
       id: "montaje", name: "3. Montaje", desc: "Cómo se arma el salón antes de recibir invitados.",
@@ -148,14 +141,13 @@
     },
   ];
 
-  // Lista de cada etapa, creada desde la plantilla la primera vez
-  function buildStage(stage) {
-    return stage.groups.flatMap(([cat, items]) => items.map((text) => ({ id: uid(), cat, text, done: false })));
-  }
+  const buildStage = (stage) =>
+    stage.groups.flatMap(([cat, items]) => items.map((text) => ({ id: uid(), cat, text, qty: "", done: false })));
 
   /* ---------- Estado ---------- */
 
   let data = readJSON(KEY, {});
+  if (!Array.isArray(data.masterPrep)) data.masterPrep = defaultPrepList();
   let events = [];
   let currentId = null;
   let activeStage = "prep";
@@ -163,13 +155,20 @@
 
   function ensure(ev) {
     if (!data[ev.id]) {
-      data[ev.id] = { stages: Object.fromEntries(STAGES.map((s) => [s.id, buildStage(s)])), notes: {} };
+      const stages = {};
+      for (const s of STAGES) {
+        stages[s.id] = s.id === "prep"
+          ? data.masterPrep.map((m) => ({ id: uid(), cat: m.cat, text: m.text, qty: m.qty || "", done: false }))
+          : buildStage(s);
+      }
+      data[ev.id] = { stages, notes: {} };
       save();
     }
     return data[ev.id];
   }
 
   const progressOf = (items) => ({ done: items.filter((i) => i.done).length, total: items.length });
+  const categoriesOfMaster = () => [...new Set(data.masterPrep.map((m) => m.cat))];
 
   /* ---------- Render ---------- */
 
@@ -182,7 +181,7 @@
     return sorted.find((e) => e.id === currentId) || null;
   }
 
-  function renderSteps(ev, state) {
+  function renderSteps(state) {
     const cards = STAGES.map((s) => {
       const p = progressOf(state.stages[s.id]);
       const done = p.total && p.done === p.total;
@@ -203,7 +202,7 @@
   }
 
   // La etapa en curso es la primera que aún tiene pendientes
-  function renderBanner(ev, state) {
+  function renderBanner(state) {
     const current = STAGES.find((s) => {
       const p = progressOf(state.stages[s.id]);
       return p.done < p.total;
@@ -215,6 +214,21 @@
         ? `Etapa en curso: ${current.name}. ${current.desc}`
         : "Todas las etapas están completas. Evento listo para el día.",
     }));
+  }
+
+  function itemRow(stage, items, item, state) {
+    const cb = el("input", { type: "checkbox", checked: item.done });
+    on(cb, "change", () => { item.done = cb.checked; save(); renderAll(); });
+    const children = [cb, el("span", { className: "grow", textContent: item.text })];
+    if (stage.id === "prep") {
+      const qty = el("input", { type: "text", value: item.qty || "", placeholder: "Cantidad", maxLength: 30, className: "qty", "aria-label": `Cantidad de ${item.text}` });
+      on(qty, "change", () => { item.qty = qty.value.trim(); save(); });
+      children.push(qty);
+    }
+    const del = el("button", { className: "btn small danger", type: "button", textContent: "✕", title: "Quitar de este evento" });
+    on(del, "click", () => { state.stages[stage.id] = items.filter((x) => x !== item); save(); renderAll(); });
+    children.push(del);
+    return el("div", { className: "item" + (item.done ? " done" : "") }, children);
   }
 
   function renderStage(ev, state) {
@@ -232,26 +246,15 @@
     for (const cat of cats) {
       children.push(el("div", { className: "cat" }, [
         el("h3", { textContent: cat }),
-        ...items.filter((i) => i.cat === cat).map((item) => {
-          const cb = el("input", { type: "checkbox", checked: item.done });
-          on(cb, "change", () => { item.done = cb.checked; save(); renderAll(); });
-          const del = el("button", { className: "btn small danger", type: "button", textContent: "✕", title: "Quitar" });
-          on(del, "click", () => { state.stages[stage.id] = items.filter((x) => x !== item); save(); renderAll(); });
-          return el("div", { className: "item" + (item.done ? " done" : "") }, [cb, el("span", { className: "grow", textContent: item.text }), del]);
-        }),
+        ...items.filter((i) => i.cat === cat).map((item) => itemRow(stage, items, item, state)),
       ]));
     }
 
-    // Agregar un punto propio a esta etapa
-    const addInput = el("input", { type: "text", placeholder: "Agregar un punto a esta etapa", maxLength: 160 });
-    const addBtn = el("button", { className: "btn small", type: "button", textContent: "Agregar" });
-    on(addBtn, "click", () => {
-      const text = addInput.value.trim();
-      if (!text) return;
-      items.push({ id: uid(), cat: "Mis puntos", text, done: false });
-      save(); renderAll();
-    });
-    children.push(el("div", { className: "add" }, [addInput, addBtn]));
+    if (stage.id === "prep") {
+      children.push(...prepTools(ev, state, items));
+    } else {
+      children.push(addPointForm(stage, items, state));
+    }
 
     // Indicaciones del cliente (desarrollo del evento)
     if (stage.notes) {
@@ -261,13 +264,87 @@
       children.push(el("div", { className: "cat" }, [el("h3", { textContent: "Indicaciones del cliente" }), area]));
     }
 
-    if (stage.id === "prep") {
-      children.push(el("div", { className: "draft muted", style: "margin-top:12px" }, [
-        "Esta lista es una plantilla: reemplázala con tu lista de básicos para que la app la use en los siguientes eventos.",
-      ]));
-    }
-
     card.replaceChildren(...children);
+  }
+
+  // Agregar un punto a una etapa (no preparación)
+  function addPointForm(stage, items, state) {
+    const addInput = el("input", { type: "text", placeholder: "Agregar un punto a esta etapa", maxLength: 160 });
+    const addBtn = el("button", { className: "btn small", type: "button", textContent: "Agregar" });
+    on(addBtn, "click", () => {
+      const text = addInput.value.trim();
+      if (!text) return;
+      items.push({ id: uid(), cat: "Mis puntos", text, qty: "", done: false });
+      save(); renderAll();
+    });
+    return el("div", { className: "add" }, [addInput, addBtn]);
+  }
+
+  // Herramientas de preparación: agregar, guardar para próximos eventos, traer y reiniciar
+  function prepTools(ev, state, items) {
+    const cats = [...new Set([...categoriesOfMaster(), "Otra"])];
+    const catSel = el("select", {}, cats.map((c) => el("option", { value: c, textContent: c })));
+    const otherInput = el("input", { type: "text", placeholder: "Nombre de la categoría", maxLength: 60, style: "display:none" });
+    on(catSel, "change", () => { otherInput.style.display = catSel.value === "Otra" ? "" : "none"; });
+    const textInput = el("input", { type: "text", placeholder: "Nuevo punto (ej. Hielera grande)", maxLength: 120 });
+    const qtyInput = el("input", { type: "text", placeholder: "Cantidad (opcional)", maxLength: 30, style: "max-width:160px" });
+    const keep = el("input", { type: "checkbox", checked: true });
+    const addBtn = el("button", { className: "btn primary small", type: "button", textContent: "Agregar" });
+    on(addBtn, "click", () => {
+      const text = textInput.value.trim();
+      if (!text) return;
+      const cat = catSel.value === "Otra" ? (otherInput.value.trim() || "Otras cosas") : catSel.value;
+      const qty = qtyInput.value.trim();
+      items.push({ id: uid(), cat, text, qty, done: false });
+      if (keep.checked && !data.masterPrep.some((m) => m.text === text && m.cat === cat)) {
+        data.masterPrep.push({ id: uid(), cat, text, qty: "" });
+      }
+      save(); renderAll();
+    });
+
+    const syncBtn = el("button", { className: "btn small", type: "button", textContent: "Traer puntos nuevos de la lista fija" });
+    on(syncBtn, "click", () => {
+      let added = 0;
+      for (const m of data.masterPrep) {
+        if (!items.some((i) => i.text === m.text && i.cat === m.cat)) {
+          items.push({ id: uid(), cat: m.cat, text: m.text, qty: m.qty || "", done: false });
+          added++;
+        }
+      }
+      save();
+      window.toast?.(added ? `Se agregaron ${added} punto(s) de la lista fija.` : "Este evento ya tiene todos los puntos de la lista fija.", added ? "success" : "info");
+      renderAll();
+    });
+
+    const resetBtn = el("button", { className: "btn small danger", type: "button", textContent: "Reiniciar preparación con la lista fija" });
+    on(resetBtn, "click", async () => {
+      const ok = await window.confirmAsk("¿Reemplazar la preparación de este evento por la lista fija? Se pierden los cambios hechos aquí.", { okText: "Reemplazar", danger: true });
+      if (!ok) return;
+      state.stages.prep = data.masterPrep.map((m) => ({ id: uid(), cat: m.cat, text: m.text, qty: m.qty || "", done: false }));
+      save(); renderAll();
+    });
+
+    // Lista fija: se ve y se puede quitar cada punto para próximos eventos
+    const masterBox = el("div", {}, data.masterPrep.map((m) => {
+      const del = el("button", { className: "btn small danger", type: "button", textContent: "✕", title: "Quitar de la lista fija" });
+      on(del, "click", () => { data.masterPrep = data.masterPrep.filter((x) => x !== m); save(); renderAll(); });
+      return el("div", { className: "item" }, [el("span", { className: "grow", textContent: `${m.text} · ${m.cat}` }), del]);
+    }));
+
+    return [
+      el("div", { className: "cat" }, [
+        el("h3", { textContent: "Agregar a la preparación" }),
+        el("div", { className: "add" }, [textInput, catSel, otherInput, qtyInput]),
+        el("label", { className: "check muted", style: "display:flex;gap:6px;align-items:center;margin-top:8px" }, [keep, "Guardar también en la lista fija (para próximos eventos)"]),
+        el("div", { className: "add" }, [addBtn]),
+      ]),
+      el("div", { className: "row", style: "margin-top:12px;gap:8px" }, [syncBtn, resetBtn]),
+      el("details", { style: "margin-top:12px" }, [
+        el("summary", { textContent: `Lista fija de preparación (${data.masterPrep.length} puntos)` }),
+        el("p", { className: "muted", textContent: "Se copia a cada evento nuevo. Quita aquí lo que ya no necesites." }),
+        masterBox,
+      ]),
+    ];
   }
 
   function renderAll() {
@@ -278,8 +355,8 @@
     if (!ev) return;
     $("#event-info").textContent = `${fmtDay(eventDate(ev))}${ev.time ? " · " + ev.time : ""}`;
     const state = ensure(ev);
-    renderBanner(ev, state);
-    renderSteps(ev, state);
+    renderBanner(state);
+    renderSteps(state);
     renderStage(ev, state);
   }
 
