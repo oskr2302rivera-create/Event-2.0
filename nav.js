@@ -4,6 +4,7 @@
 
   const PAGES = [
     { href: "index.html", label: "Eventos" },
+    { href: "etapas.html", label: "Etapas" },
     { href: "plan.html", label: "Cronograma" },
     { href: "montaje.html", label: "Montaje" },
     { href: "catering.html", label: "Catering" },

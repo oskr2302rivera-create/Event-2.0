@@ -1,8 +1,8 @@
 /* Service worker: la app funciona sin conexión. Usa la red primero y el caché si no hay señal. */
-const CACHE = "madeira-eventos-v5";
+const CACHE = "madeira-eventos-v6";
 const SHELL = [
-  "index.html", "plan.html", "montaje.html", "catering.html", "mesas.html", "fotos.html",
-  "styles.css", "ui.js", "nav.js", "app.js", "plan.js", "montaje.js", "catering.js", "mesas.js", "fotos.js",
+  "index.html", "etapas.html", "plan.html", "montaje.html", "catering.html", "mesas.html", "fotos.html",
+  "styles.css", "ui.js", "nav.js", "app.js", "etapas.js", "plan.js", "montaje.js", "catering.js", "mesas.js", "fotos.js",
   "manifest.webmanifest", "assets/icon.svg",
 ];
 

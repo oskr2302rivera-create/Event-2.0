@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Etapas del evento</title>
+  <meta name="theme-color" content="#4f46e5" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .wrap { display: flex; flex-direction: column; gap: 14px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
+    .card h2 { margin: 0 0 4px; font-size: 1.1rem; }
+    .muted { color: var(--muted); font-size: 0.9rem; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+    .step { appearance: none; text-align: left; font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px; cursor: pointer; }
+    .step.active { border: 2px solid var(--primary); }
+    .step.done { border-color: #059669; }
+    .step strong { display: block; }
+    .step .muted { display: block; margin-top: 4px; }
+    .progress { height: 6px; background: var(--border); border-radius: 999px; overflow: hidden; margin: 8px 0 2px; }
+    .progress > div { height: 100%; background: var(--primary); }
+    .cat { margin-top: 14px; }
+    .cat h3 { margin: 0 0 4px; font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .item { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+    .item.done span { text-decoration: line-through; color: var(--muted); }
+    .item span.grow { flex: 1; }
+    .item input[type=checkbox] { width: 20px; height: 20px; flex: 0 0 auto; }
+    .add { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .add input { flex: 1; min-width: 180px; }
+    .links a { margin-right: 8px; }
+    .note { width: 100%; min-height: 90px; }
+    .banner { border-left: 4px solid #d97706; background: color-mix(in srgb, #d97706 10%, var(--surface)); }
+    .banner.ok { border-left-color: #059669; background: color-mix(in srgb, #059669 10%, var(--surface)); }
+    .hidden { display: none !important; }
+    .draft { border-left: 4px solid var(--primary); background: color-mix(in srgb, var(--primary) 8%, var(--surface)); border-radius: 10px; padding: 10px 14px; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">🧭 <span>Etapas del evento</span></div>
+  </header>
+
+  <main class="container wrap">
+    <section class="card">
+      <div class="row">
+        <label class="muted" for="event-select">Evento:</label>
+        <select id="event-select" style="max-width:360px"></select>
+        <span class="muted" id="event-info"></span>
+      </div>
+    </section>
+
+    <p id="empty" class="card hidden">Crea primero un evento en la pantalla principal.</p>
+
+    <div id="content" class="wrap hidden">
+      <section class="card banner" id="stage-banner"></section>
+
+      <section class="steps" id="steps" role="tablist" aria-label="Etapas"></section>
+
+      <section class="card" id="stage-card"></section>
+    </div>
+  </main>
+
+  <script src="ui.js"></script>
+  <script src="nav.js"></script>
+  <script src="etapas.js"></script>
+</body>
+</html>
