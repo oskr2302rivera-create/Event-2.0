@@ -151,6 +151,7 @@
   let events = [];
   let currentId = null;
   let activeStage = "prep";
+  let role = data.role || "planificador";
   const save = () => writeJSON(KEY, data);
 
   function ensure(ev) {
@@ -225,6 +226,13 @@
       on(qty, "change", () => { item.qty = qty.value.trim(); save(); });
       children.push(qty);
     }
+    if (stage.id === "prep" && role === "capitan") {
+      const owner = el("input", { type: "text", value: item.owner || "", placeholder: "Responsable", maxLength: 40, className: "qty", "aria-label": `Responsable de ${item.text}` });
+      on(owner, "change", () => { item.owner = owner.value.trim(); save(); });
+      const fail = el("button", { className: "btn small" + (item.failed ? " danger" : ""), type: "button", textContent: item.failed ? "No se pudo ✓" : "No se pudo" });
+      on(fail, "click", () => { item.failed = !item.failed; if (item.failed) item.done = false; save(); renderAll(); });
+      children.push(owner, fail);
+    }
     const del = el("button", { className: "btn small danger", type: "button", textContent: "✕", title: "Quitar de este evento" });
     on(del, "click", () => { state.stages[stage.id] = items.filter((x) => x !== item); save(); renderAll(); });
     children.push(del);
@@ -252,6 +260,7 @@
 
     if (stage.id === "prep") {
       children.push(...prepTools(ev, state, items));
+      if (role === "capitan") children.push(captainPanel(ev, items));
     } else {
       children.push(addPointForm(stage, items, state));
     }
@@ -347,6 +356,41 @@
     ];
   }
 
+  // Cierre de preparación (vista capitán): resumen de pendientes y envío por correo
+  function captainPanel(ev, items) {
+    const pending = items.filter((i) => !i.done && !i.failed);
+    const failed = items.filter((i) => i.failed);
+    const line = (i) => `- ${i.text}${i.qty ? " (" + i.qty + ")" : ""}${i.owner ? " · " + i.owner : ""}`;
+    const body = [
+      `Cierre de preparación: ${ev.title} (${fmtDay(eventDate(ev))})`,
+      `Listo: ${items.length - pending.length - failed.length} de ${items.length}`,
+      "",
+      "PENDIENTES:",
+      ...(pending.length ? pending.map(line) : ["(ninguno)"]),
+      "",
+      "NO SE PUDO PREPARAR:",
+      ...(failed.length ? failed.map(line) : ["(ninguno)"]),
+    ].join("\n");
+
+    const mailTo = el("input", { type: "email", placeholder: "Correo a donde enviar el resumen", value: data.emailTo || "", maxLength: 120, "aria-label": "Correo de destino" });
+    on(mailTo, "change", () => { data.emailTo = mailTo.value.trim(); save(); });
+    const sendBtn = el("a", { className: "btn primary small", href: "#", textContent: "Enviar resumen por correo" });
+    on(sendBtn, "click", (e) => {
+      const to = mailTo.value.trim();
+      if (!to) { e.preventDefault(); window.toast?.("Escribe un correo primero.", "error"); return; }
+      sendBtn.href = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent("Cierre de preparación: " + ev.title)}&body=${encodeURIComponent(body)}`;
+    });
+    const preview = el("textarea", { className: "note", readOnly: true, rows: 10, "aria-label": "Resumen del cierre" });
+    preview.value = body;
+
+    return el("div", { className: "cat" }, [
+      el("h3", { textContent: "Cierre de preparación (capitán)" }),
+      el("p", { className: "muted", textContent: `${pending.length} pendiente(s) y ${failed.length} que no se pudo preparar.` }),
+      el("div", { className: "add" }, [mailTo, sendBtn]),
+      preview,
+    ]);
+  }
+
   function renderAll() {
     events = readJSON(MAIN_KEY, []);
     const ev = renderSelect();
@@ -361,6 +405,8 @@
   }
 
   on($("#event-select"), "change", (e) => { currentId = e.target.value; renderAll(); });
+  on($("#role"), "change", (e) => { role = e.target.value; data.role = role; save(); renderAll(); });
+  $("#role").value = role;
 
   renderAll();
 })();
