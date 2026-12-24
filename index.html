@@ -120,6 +120,8 @@
 
   <footer class="footer">
     <button class="btn small" id="btn-export">Exportar JSON</button>
+    <button class="btn small" id="full-export">Copiar respaldo</button>
+    <button class="btn small" id="full-paste">Pegar respaldo</button>
     <label class="btn small">
       Importar JSON
       <input type="file" id="file-import" accept="application/json" hidden />
@@ -232,6 +234,81 @@
         localStorage.setItem(CAT_KEY, JSON.stringify({ ...(JSON.parse(localStorage.getItem(CAT_KEY) || "{}") || {}), ...catering }));
         localStorage.setItem(MONTAJE_KEY, JSON.stringify(montaje));
         location.reload();
+      });
+    })();
+  </script>
+  <script>
+    // Respaldo completo: todos los datos de la app (eventos, preparación, catering, montaje, mesas, etapas)
+    (() => {
+      const PREFIX = "organizador-eventos:";
+
+      // Muestra un cuadro con texto para copiar o pegar (funciona en celular y computadora)
+      function openTextDialog({ title, text, readOnly, actionLabel, onAction }) {
+        const dlg = document.createElement("dialog");
+        dlg.className = "confirm";
+        dlg.style.width = "min(560px, calc(100vw - 24px))";
+        const h = document.createElement("h2");
+        h.textContent = title;
+        const area = document.createElement("textarea");
+        area.value = text || "";
+        area.readOnly = !!readOnly;
+        area.rows = 10;
+        area.style.fontSize = "12px";
+        area.setAttribute("aria-label", title);
+        const menu = document.createElement("menu");
+        menu.className = "dialog-actions";
+        const close = document.createElement("button");
+        close.type = "button"; close.className = "btn"; close.textContent = "Cerrar";
+        close.addEventListener("click", () => dlg.close());
+        const act = document.createElement("button");
+        act.type = "button"; act.className = "btn primary"; act.textContent = actionLabel;
+        act.addEventListener("click", async () => {
+          if (readOnly) {
+            area.select();
+            try { await navigator.clipboard.writeText(area.value); window.toast?.("Respaldo copiado.", "success"); }
+            catch { window.toast?.("Selecciona el texto y cópialo manualmente.", "info"); }
+          } else {
+            onAction(area.value, dlg);
+          }
+        });
+        menu.append(close, act);
+        dlg.append(h, area, menu);
+        dlg.addEventListener("close", () => dlg.remove());
+        document.body.append(dlg);
+        dlg.showModal();
+        return dlg;
+      }
+
+      document.getElementById("full-export").addEventListener("click", () => {
+        const data = {};
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k.startsWith(PREFIX)) data[k] = localStorage.getItem(k);
+        }
+        const text = JSON.stringify({ app: "madeira-eventos", version: 1, data });
+        openTextDialog({ title: "Respaldo de Madeira Eventos", text, readOnly: true, actionLabel: "Copiar" });
+        try { localStorage.setItem(PREFIX + "last-export", String(Date.now())); } catch { /* sin almacenamiento */ }
+      });
+
+      document.getElementById("full-paste").addEventListener("click", () => {
+        openTextDialog({
+          title: "Pega aquí el respaldo",
+          text: "",
+          readOnly: false,
+          actionLabel: "Restaurar",
+          onAction: (value, dlg) => {
+            try {
+              const obj = JSON.parse(value.trim());
+              if (obj.app !== "madeira-eventos" || !obj.data) throw new Error("El texto no es un respaldo de Madeira Eventos.");
+              for (const [k, v] of Object.entries(obj.data)) if (k.startsWith(PREFIX)) localStorage.setItem(k, v);
+              dlg.close();
+              window.toast?.("Respaldo restaurado. Recargando…", "success");
+              setTimeout(() => location.reload(), 800);
+            } catch (err) {
+              window.toast?.("No se pudo restaurar: " + err.message, "error");
+            }
+          },
+        });
       });
     })();
   </script>

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Madeira Eventos — Presentación</title>
+  <style>
+    :root { --wood: #7a4e2d; --wood-dark: #4f3019; --cream: #f7f1e8; --ink: #2b2118; --muted: #6e5f52; --gold: #c9a46a; --line: #e6d9c6; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Georgia, "Times New Roman", serif; background: var(--cream); color: var(--ink); line-height: 1.6; }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 0 22px; }
+    section { padding: 64px 0; border-bottom: 1px solid var(--line); }
+    h1, h2, h3 { font-weight: 600; line-height: 1.2; margin: 0 0 12px; }
+    h2 { font-size: 2rem; color: var(--wood-dark); }
+    h3 { font-size: 1.15rem; color: var(--wood); }
+    p { margin: 0 0 14px; }
+    .eyebrow { font: 600 0.8rem/1 system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); margin-bottom: 12px; display: block; }
+    .hero { background: radial-gradient(circle at 50% 35%, #9a6a42 0%, var(--wood-dark) 75%); color: #fff; text-align: center; padding: 80px 0 72px; border: 0; }
+    .hero img { width: 230px; max-width: 70%; border-radius: 50%; box-shadow: 0 12px 40px rgba(0,0,0,.35); background: #fff; }
+    .hero h1 { font-size: 2.6rem; margin-top: 26px; }
+    .hero p { color: #ecd9bf; font-size: 1.1rem; max-width: 640px; margin: 10px auto 0; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; margin-top: 22px; }
+    .card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
+    .card .num { font: 700 0.85rem system-ui, sans-serif; color: var(--gold); letter-spacing: .1em; }
+    .stages { counter-reset: s; }
+    .todo { background: #fff6d6; border: 1px dashed #c9a100; border-radius: 6px; padding: 1px 6px; font: 0.9rem system-ui, sans-serif; color: #6b5300; white-space: nowrap; }
+    .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-top: 22px; }
+    .fact { text-align: center; border-top: 3px solid var(--gold); padding-top: 14px; }
+    .fact strong { display: block; font-size: 1.6rem; color: var(--wood); }
+    .fact span { color: var(--muted); font: 0.9rem system-ui, sans-serif; }
+    ul.check { list-style: none; padding: 0; margin: 0; }
+    ul.check li { padding: 8px 0 8px 28px; position: relative; border-bottom: 1px solid var(--line); }
+    ul.check li::before { content: "✓"; position: absolute; left: 0; color: var(--gold); font-weight: 700; }
+    .contact { background: var(--wood-dark); color: #f3e7d6; border: 0; text-align: center; }
+    .contact h2 { color: #fff; }
+    .contact p { color: #e6d3b8; }
+    .contact .todo { background: rgba(255,246,214,.12); border-color: #e8c96a; color: #ffe9a6; }
+    footer { text-align: center; font: 0.85rem system-ui, sans-serif; color: var(--muted); padding: 22px 0 40px; }
+    @media (max-width: 600px) { h2 { font-size: 1.6rem; } .hero h1 { font-size: 2rem; } section { padding: 44px 0; } }
+  </style>
+</head>
+<body>
+
+  <header class="hero">
+    <div class="wrap">
+      <img src="assets/logo.png" alt="Logo de Madeira Eventos" />
+      <h1>Madeira Eventos</h1>
+      <p>Nos dedicamos a ofrecer un excelente servicio de catering, banquetes y montajes para eventos sociales y empresariales.</p>
+    </div>
+  </header>
+
+  <section>
+    <div class="wrap">
+      <span class="eyebrow">Quiénes somos</span>
+      <h2>Un equipo que no deja nada al azar</h2>
+      <p>Madeira Eventos organiza bodas, cenas de empresa, celebraciones y reuniones sociales. Trabajamos con una metodología clara: cada etapa tiene su lista, sus responsables y una revisión antes de avanzar.</p>
+      <div class="facts">
+        <div class="fact"><strong><span class="todo">[años]</span></strong><span>de experiencia</span></div>
+        <div class="fact"><strong><span class="todo">[número]</span></strong><span>eventos organizados</span></div>
+        <div class="fact"><strong>4</strong><span>etapas con responsable</span></div>
+        <div class="fact"><strong>2</strong><span>revisiones antes de cargar</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap stages">
+      <span class="eyebrow">Cómo trabajamos</span>
+      <h2>Cuatro etapas, un solo responsable</h2>
+      <div class="grid">
+        <div class="card"><span class="num">ETAPA 1</span><h3>Planificación</h3><p>Entendemos qué quiere el cliente, cuántos invitados vienen y cuál es el presupuesto. Elegimos proveedores y cerramos el programa.</p></div>
+        <div class="card"><span class="num">ETAPA 2</span><h3>Preparación</h3><p>Preparamos cristalería, cubiertos, bar, cocina, manteles y suministros con cantidades exactas y un margen de 10 %. Cada punto tiene responsable, y antes de cargar todo se revisa.</p></div>
+        <div class="card"><span class="num">ETAPA 3</span><h3>Montaje</h3><p>Armamos el salón según el plano: mesas, mantelería, doblado de servilletas, sonido, luces y la zona de fotos, con recorrido final junto al cliente.</p></div>
+        <div class="card"><span class="num">ETAPA 4</span><h3>Desarrollo del evento</h3><p>Dirigimos el servicio según las indicaciones del cliente: recepción, brindis, pastel, música y cierre, con seguimiento del programa del día.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <span class="eyebrow">Por qué elegirnos</span>
+      <h2>Lo que el cliente recibe</h2>
+      <ul class="check">
+        <li><strong>Presupuesto claro:</strong> cada concepto con cantidad y precio, y comparado con el presupuesto del evento.</li>
+        <li><strong>Catering calculado:</strong> platos, copas, bebidas y tragos según el número de invitados y las mesas.</li>
+        <li><strong>Mesas con plano:</strong> distribución de invitados, sillas libres de reserva y mantelería definida.</li>
+        <li><strong>Personal asignado:</strong> quién llega a qué hora y quién responde por cada zona del montaje.</li>
+        <li><strong>Revisión antes de cargar:</strong> editamos, validamos y confirmamos todo lo preparado antes de salir.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="contact">
+    <div class="wrap">
+      <span class="eyebrow" style="color:#e8c96a">Contacto</span>
+      <h2>Platiquemos sobre tu evento</h2>
+      <p>Teléfono y WhatsApp: 7217 1622 &nbsp;·&nbsp; Correo: eventosmadeira2012@gmail.com</p>
+      <p>Facebook: Madeira Eventos &nbsp;·&nbsp; Web: eventosmadeira2012.wixsite.com/eventosmadeira</p>
+      <p>Ubicación: <span class="todo">[ciudad]</span></p>
+    </div>
+  </section>
+
+  <footer>Madeira Eventos · Presentación de la empresa</footer>
+
+</body>
+</html>
