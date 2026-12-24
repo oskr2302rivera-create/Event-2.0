@@ -356,6 +356,61 @@
     ];
   }
 
+  const REVIEWER = "2016oscarm@gmail.com";
+  const REVIEW_LABEL = { pendiente: "Sin enviar", en_revision: "En revisión", validada: "Validada", confirmada: "Confirmada" };
+
+  function reviewOf(ev) {
+    data[ev.id].review ||= { status: "pendiente" };
+    return data[ev.id].review;
+  }
+
+  function reviewBody(ev, items) {
+    const lines = [
+      `Preparación lista para revisar: ${ev.title} (${fmtDay(eventDate(ev))})`,
+      `Revisa y confirma antes de cargar. Abre Madeira Eventos > Etapas > 2. Preparación.`,
+      "",
+    ];
+    for (const cat of [...new Set(items.map((i) => i.cat))]) {
+      lines.push(cat.toUpperCase());
+      for (const i of items.filter((x) => x.cat === cat)) {
+        const st = i.failed ? "NO SE PUDO" : i.done ? "listo" : "PENDIENTE";
+        lines.push(`  [${st}] ${i.text}${i.qty ? " — " + i.qty : ""}${i.owner ? " · " + i.owner : ""}`);
+      }
+      lines.push("");
+    }
+    return lines.join("\n");
+  }
+
+  // Revisión antes de cargar: editar, validar y confirmar todo lo preparado
+  function reviewPanel(ev, items) {
+    const rev = reviewOf(ev);
+    const setStatus = (status) => { rev.status = status; rev[status + "At"] = new Date().toISOString(); save(); renderAll(); };
+    const head = el("div", { className: "row", style: "gap:8px;flex-wrap:wrap" }, [
+      el("strong", { textContent: `Estado: ${REVIEW_LABEL[rev.status]}` }),
+      el("button", { className: "btn small", type: "button", textContent: "Validar", onclick: () => setStatus("validada") }),
+      el("button", { className: "btn small primary", type: "button", textContent: "Confirmar", onclick: () => setStatus("confirmada") }),
+      el("button", { className: "btn small", type: "button", textContent: "Volver a editar", onclick: () => setStatus("pendiente") }),
+    ]);
+    const rows = items.map((item) => {
+      const text = el("input", { type: "text", value: item.text, maxLength: 160, "aria-label": "Editar punto" });
+      on(text, "change", () => { item.text = text.value.trim() || item.text; save(); renderAll(); });
+      const qty = el("input", { type: "text", value: item.qty || "", placeholder: "Cantidad", maxLength: 30, className: "qty", "aria-label": "Editar cantidad" });
+      on(qty, "change", () => { item.qty = qty.value.trim(); save(); });
+      const owner = el("input", { type: "text", value: item.owner || "", placeholder: "Responsable", maxLength: 40, className: "qty", "aria-label": "Editar responsable" });
+      on(owner, "change", () => { item.owner = owner.value.trim(); save(); });
+      const state = item.failed ? "No se pudo" : item.done ? "Listo" : "Pendiente";
+      return el("div", { className: "item" }, [
+        el("div", { className: "grow" }, [text, el("div", { className: "row", style: "gap:6px" }, [qty, owner, el("span", { className: "muted", textContent: state })])]),
+      ]);
+    });
+    return el("div", { className: "cat" }, [
+      el("h3", { textContent: "Revisión antes de cargar" }),
+      head,
+      el("p", { className: "muted", textContent: `Notificación para ${REVIEWER}. Edita cualquier punto aquí antes de validar.` }),
+      ...rows,
+    ]);
+  }
+
   // Cierre de preparación (vista capitán): resumen de pendientes y envío por correo
   function captainPanel(ev, items) {
     const pending = items.filter((i) => !i.done && !i.failed);
@@ -372,13 +427,16 @@
       ...(failed.length ? failed.map(line) : ["(ninguno)"]),
     ].join("\n");
 
-    const mailTo = el("input", { type: "email", placeholder: "Correo a donde enviar el resumen", value: data.emailTo || "", maxLength: 120, "aria-label": "Correo de destino" });
+    const mailTo = el("input", { type: "email", placeholder: "Correo del revisor", value: data.emailTo || REVIEWER, maxLength: 120, "aria-label": "Correo del revisor" });
     on(mailTo, "change", () => { data.emailTo = mailTo.value.trim(); save(); });
-    const sendBtn = el("a", { className: "btn primary small", href: "#", textContent: "Enviar resumen por correo" });
+    const sendBtn = el("a", { className: "btn primary small", href: "#", textContent: "Preparación terminada: enviar a revisión" });
     on(sendBtn, "click", (e) => {
       const to = mailTo.value.trim();
       if (!to) { e.preventDefault(); window.toast?.("Escribe un correo primero.", "error"); return; }
-      sendBtn.href = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent("Cierre de preparación: " + ev.title)}&body=${encodeURIComponent(body)}`;
+      const rev = reviewOf(ev);
+      rev.status = "en_revision"; rev.sentAt = new Date().toISOString(); save();
+      sendBtn.href = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent("Revisar preparación: " + ev.title)}&body=${encodeURIComponent(reviewBody(ev, items))}`;
+      setTimeout(renderAll, 0);
     });
     const preview = el("textarea", { className: "note", readOnly: true, rows: 10, "aria-label": "Resumen del cierre" });
     preview.value = body;
@@ -388,6 +446,7 @@
       el("p", { className: "muted", textContent: `${pending.length} pendiente(s) y ${failed.length} que no se pudo preparar.` }),
       el("div", { className: "add" }, [mailTo, sendBtn]),
       preview,
+      ...(reviewOf(ev).status !== "pendiente" ? [reviewPanel(ev, items)] : []),
     ]);
   }
 
